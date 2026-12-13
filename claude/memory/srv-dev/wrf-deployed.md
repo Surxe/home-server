@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-**What data is live?** Run `/srv/dev/repos/WRFrontiersDB-Orchestrator/bin/wrf-deployed`
+**What data is live?** Run `/srv/dev/repos/WRFrontiersDB/apps/orchestrator/bin/wrf-deployed`
 (`--json` for scripts). For the Site (wrf-db.info) and the Discount Visualizer it prints the
 Data commit + version each serves, how many commits behind Data `main`, when/how it was
 built (run URL), and whether the Site's pipeline state file is that same deploy. Exit 0 only if
@@ -15,7 +15,7 @@ both serve `main`.
   (`curl -s https://wrf-db.info/deploy.json | jq`), written at build time by
   WRFrontiersDB-Data's shared `record-deploy` action (fields: `tools/wrfdb_data/deploy_record.py`
   there). It covers every deploy, including Site pushes and hand-run Visualizer deploys.
-- **Pipeline copy (Site only):** `WRFrontiersDB-Orchestrator/data/site_deploy_state.json`,
+- **Pipeline copy (Site only):** `WRFrontiersDB/apps/orchestrator/data/site_deploy_state.json`,
   written by SITE-DEPLOY from the run's `deploy-record` artifact, for the Discord bot
   ([[wrf-discord-bot]]). A Site push or hand deploy doesn't update it. The Visualizer has
   no state file; its live `/deploy.json` is the only record.

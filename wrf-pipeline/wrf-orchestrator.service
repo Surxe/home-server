@@ -1,6 +1,6 @@
 [Unit]
 Description=WRF Pipeline Orchestrator
-Documentation=file:///srv/dev/repos/WRFrontiersDB-Orchestrator/README.md
+Documentation=file:///srv/dev/repos/WRFrontiersDB/apps/orchestrator/README.md
 After=network-online.target
 # Pull in and order after the WRF data-volume mount (WRF_ROOT). A raw path in
 # After=/Requires= is silently rejected ("Invalid argument"); RequiresMountsFor is
@@ -11,8 +11,8 @@ RequiresMountsFor=/srv/dev/wrf
 Type=oneshot
 User=dev
 Group=dev
-WorkingDirectory=/srv/dev/repos/WRFrontiersDB-Orchestrator
-ExecStart=/srv/dev/repos/WRFrontiersDB-Orchestrator/.venv/bin/python src/run.py --patch-day --game-version=%i --log-dir /srv/dev/wrf/logs
+WorkingDirectory=/srv/dev/repos/WRFrontiersDB/apps/orchestrator
+ExecStart=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python src/run.py --patch-day --game-version=%i --log-dir /srv/dev/wrf/logs
 
 # Secrets: STEAM_USERNAME, STEAM_PASSWORD, GH_DATA_REPO_PAT, and (optional, for the
 # run-report email) SMTP_USER, SMTP_PASSWORD, EMAIL_TO. EnvironmentFile loads every

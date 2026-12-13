@@ -4,7 +4,7 @@ This directory contains the systemd infrastructure for the WRF (War Robots Front
 
 ## Architecture
 
-The pipeline orchestrator (`WRFrontiersDB-Orchestrator`) is triggered by a patch-detection probe:
+The pipeline orchestrator (`apps/orchestrator` in the `/srv/dev/repos/WRFrontiersDB` clone, which every pipeline app runs from) is triggered by a patch-detection probe:
 
 ```
 PICS Probe (detects patch, exit 10)
@@ -41,17 +41,17 @@ Old patch versions pruned (keep 2 most recent)
 
 ## SITE stage (Astro build via nvm)
 
-The SITE stage runs `npm run build` in `WRFrontiersDB-Site`. Node is provided by
+The SITE stage runs `npm run build` in `WRFrontiersDB/apps/site`. Node is provided by
 **nvm** for the `dev` user — the installer resolves nvm's node bin dir and puts it on
 the service PATH via the drop-in, so `npm` resolves without sourcing nvm at runtime.
 EXPORT and PARSE don't need node and run off the unit's own PATH.
 
-The installer also sets up the build's inputs (all gitignored / not tracked in the Site repo):
+The installer also runs the clone's `tools/setup.sh` as `dev`: a venv for the Exporter, Parser and Orchestrator, and the Site build's inputs (all gitignored):
 
 - **Data symlinks** → sibling Data repo:
-  - `WRFrontiersDB-Site/WRFrontiersDB-Data` — build reads JSON via `process.cwd()/WRFrontiersDB-Data/current/...`
-  - `WRFrontiersDB-Site/public/WRFrontiersDB-Data` — textures served as `/WRFrontiersDB-Data/textures/*.png`
-- **`vendor/wrf-design` submodule** — `git submodule update --init` (design tokens / CSS)
+  - `apps/site/WRFrontiersDB-Data` — build reads JSON via `process.cwd()/WRFrontiersDB-Data/current/...`
+  - `apps/site/public/WRFrontiersDB-Data` — textures served as `/WRFrontiersDB-Data/textures/*.png`
+- **`apps/site/vendor/wrf-design` submodule** — `git submodule update --init` (design tokens / CSS)
 - **npm deps** — `npm ci` (only when `package-lock.json` is newer than `node_modules`)
 
 Validated 2026-09-20: 650 pages build in ~23s on this box under the service's exact PATH.
@@ -75,7 +75,7 @@ sudo chmod 0600 /etc/home-server/wrf-orchestrator.env
 ```
 
 Same secrets model as `steam-tracker` and `restic` on this host. The run-report
-email needs the orchestrator's own email code — see WRFrontiersDB-Orchestrator
+email needs the orchestrator's own email code — see WRFrontiersDB `apps/orchestrator`
 (the `Email report` options) — plus the three `SMTP_*`/`EMAIL_TO` lines above.
 
 ## Manual Trigger
@@ -96,7 +96,7 @@ View the full orchestrator logs under `/srv/dev/wrf/logs/{YYYY-MM-DD_HHMMSS}/` (
 
 ## Probe Integration (Section F)
 
-The patch probe is `src/probe.py` in the `WRFrontiersDB-Orchestrator` clone, run on a
+The patch probe is `apps/orchestrator/src/probe.py` in the `WRFrontiersDB` clone, run on a
 timer by the `hs-wrf-update-probe.service`/`.timer` units (see `../systemd/`). It does
 an anonymous Steam PICS check, and on a new public manifest GID it:
 
@@ -137,7 +137,7 @@ After each successful pipeline run:
   - Named by ISO date: `2026-08-22`, `2026-08-29`, etc.
   - Oldest versions pruned, keeping only the 2 most recent patches
 
-The pruning happens automatically at the end of each orchestrator run (see `repos.prune_old_versions(keep=2)` in `WRFrontiersDB-Orchestrator/src/run.py`).
+The pruning happens automatically at the end of each orchestrator run (see `repos.prune_old_versions(keep=2)` in `WRFrontiersDB/apps/orchestrator/src/run.py`).
 
 Typical footprint after pruning:
 - Static steam-download: ~15–50 GB (depends on game size and active patches)
@@ -216,6 +216,6 @@ sudo journalctl -u wrf-orchestrator@2026-08-22 -o verbose
 
 ## Related Docs
 
-- **`WRFrontiersDB-Orchestrator/README.md`** — orchestrator CLI, stage pipeline, options
-- **`WRFrontiersDB-Orchestrator/src/run.py`** — pipeline entry point, versioned dirs, pruning
+- **`WRFrontiersDB/apps/orchestrator/README.md`** — orchestrator CLI, stage pipeline, options
+- **`WRFrontiersDB/apps/orchestrator/src/run.py`** — pipeline entry point, versioned dirs, pruning
 - **`PICS`** (sibling repo) — patch-detection probe, triggers orchestrator on patch found

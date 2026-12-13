@@ -1,11 +1,11 @@
 [Unit]
 Description=WRF update probe: anonymous Steam PICS check for a new WR:Frontiers patch
-Documentation=https://github.com/Surxe/WRFrontiersDB-Orchestrator
+Documentation=https://github.com/Surxe/WRFrontiersDB/tree/main/apps/orchestrator
 After=network-online.target
 Wants=network-online.target
 # The probe + its state file live in the Orchestrator clone; its venv (which
 # carries steam[client]) is built by ../wrf-probe/install.sh.
-ConditionPathExists=/srv/dev/repos/WRFrontiersDB-Orchestrator/.venv/bin/python
+ConditionPathExists=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python
 
 [Service]
 Type=oneshot
@@ -15,7 +15,7 @@ User=dev
 Environment=HOME=/home/dev
 # Run from the clone so `src/probe.py` and the default state path
 # (data/update_probe_state.json) resolve inside it.
-WorkingDirectory=/srv/dev/repos/WRFrontiersDB-Orchestrator
+WorkingDirectory=/srv/dev/repos/WRFrontiersDB/apps/orchestrator
 # The probe is anonymous — no secrets, no EnvironmentFile. It queries Steam PICS,
 # compares the public depot manifest GID against its own state file, and reports
 # via exit code: 0 = no change, 10 = new patch handed off, 1 = probe error OR a
@@ -30,5 +30,5 @@ WorkingDirectory=/srv/dev/repos/WRFrontiersDB-Orchestrator
 # SuccessExitStatus=10 so a detected patch (exit 10) is a *successful* run, not a
 # unit failure. Only exit 1 (a probe error or failed hand-off) marks the unit failed.
 SuccessExitStatus=10
-ExecStart=/srv/dev/repos/WRFrontiersDB-Orchestrator/.venv/bin/python src/probe.py --on-patch-cmd "sudo -n systemctl start --no-block wrf-orchestrator@{version}.service"
+ExecStart=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python src/probe.py --on-patch-cmd "sudo -n systemctl start --no-block wrf-orchestrator@{version}.service"
 TimeoutStartSec=120

@@ -120,11 +120,11 @@ INSTALLERS=(
   "$REPO/../dev-env/install.sh"  # shared dev config layer: portable skills/cc/ds/memories + dsh plugin (writes as dev)
   "$REPO/steam-tracker/install.sh"  # steam-price-tracker venv build + daily timer (self-guards on the sibling clone)
   "$REPO/gta6-watcher/install.sh"   # gta6-emulation-watcher venv build + daily digest timer (self-guards on the sibling clone)
-  "$REPO/wrf-probe/install.sh"      # WRFrontiersDB-Orchestrator venv build + patch-probe timer (self-guards on the sibling clone)
+  "$REPO/wrf-probe/install.sh"      # WRFrontiersDB Orchestrator venv build + patch-probe timer (self-guards on the sibling clone)
   "$REPO/wrf-gpu/install.sh"        # host GPU/export deps (RADV + gamescope + dev GPU groups/linger) for the mapper stage
   "$REPO/wrf-volume/install.sh"     # /srv/dev/wrf data-volume fstab mount (nofail; one-time carve is provision-shrink.sh)
   "$REPO/wrf-pipeline/install.sh"   # WRF orchestrator systemd service (triggered by probe on patch detection)
-  "$REPO/wrf-discord-bot/install.sh"  # WRFrontiersDB-Discord-Bot venv build + bot service (self-guards on the clone + its token)
+  "$REPO/wrf-discord-bot/install.sh"  # WRFrontiersDB bot venv build + bot service (self-guards on the clone + its token)
 )
 # Valheim subsystem lives in the sibling valheim-server repo — include it only if that
 # clone is present (its systemd units + agent context; root, drops to dev where needed).

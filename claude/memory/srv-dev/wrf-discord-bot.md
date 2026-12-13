@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-The **WRFrontiersDB Discord bot** (code: sibling clone `/srv/dev/repos/WRFrontiersDB-Discord-Bot`,
+The **WRFrontiersDB Discord bot** (code: `apps/bot` in the `/srv/dev/repos/WRFrontiersDB` clone,
 see its `CLAUDE.md`) runs **on the host**, not in a VM, as `hs-wrf-discord-bot.service` (user
 `dev`, long-running). It answers `[[name]]`, `/wrf` and `/about` (which Data commit the
 bot, Site and Visualizer are on), and replies to wrf-db.info `/models?a=<code>` links with the
@@ -19,7 +19,7 @@ builds' parts, in Ethan's personal test server.
   within 10 min of a patch-day push.
 - **Embed text:** the Site's English page meta descriptions, from `wrf-db.info/meta_descriptions.json`.
   Fetched at startup and again within 10 min of each Site deploy the pipeline records in
-  `SITE_DEPLOY_STATE` (`WRFrontiersDB-Orchestrator/data/site_deploy_state.json`). Stale embed text?
+  `SITE_DEPLOY_STATE` (`WRFrontiersDB/apps/orchestrator/data/site_deploy_state.json`). Stale embed text?
   Check that file's `run_id` against the JSON's `build_id`; the bot logs "The Site still
   serves meta descriptions from build ..." while they differ. The file is the Site's deploy
   record (see [[wrf-deployed]]), so it also gives the Site's `data_commit`.

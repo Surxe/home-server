@@ -7,7 +7,7 @@ metadata:
 
 The patch-day export is **WRFrontiersDB-CUE4Parse** (`/srv/dev/repos/WRFrontiersDB-CUE4Parse`,
 replaced CUE4P-BatchExport in 2026-10, v2.0.0). The Exporter downloads its zip release into
-`WRFrontiers-Exporter/src/batch_export/WRFrontiersDB-CUE4Parse/` and runs it with three
+`WRFrontiersDB/apps/exporter/src/batch_export/WRFrontiersDB-CUE4Parse/` and runs it with three
 path flags. One process exports assets, then meshes, then maps (into
 `exports/<version>/map-export`, which the Parser cooks), then config.
 
