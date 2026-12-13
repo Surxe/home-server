@@ -26,7 +26,7 @@ UNITS=(
   hs-wrf-discount-watch.service hs-wrf-discount-watch.timer  # WRF discount announce watch (see wrf-news-research repo)
   hs-steam-price-refresh.service hs-steam-price-refresh.timer  # daily Steam price refresh (see steam-price-tracker repo)
   hs-gta6-watch.service         hs-gta6-watch.timer  # daily 02:30 GTA 6 emulation digest email (enabled by gta6-watcher/install.sh; see gta6-emulation-watcher repo)
-  hs-wrf-update-probe.service   hs-wrf-update-probe.timer  # WRF patch probe (enabled by wrf-probe/install.sh; see WRFrontiersDB-Orchestrator repo)
+  hs-wrf-update-probe.service   hs-wrf-update-probe.timer  # WRF patch probe (enabled by wrf-probe/install.sh; see WRFrontiersDB apps/orchestrator)
   hs-wrf-discord-bot.service    # WRF [[name]] Discord bot (enabled by wrf-discord-bot/install.sh once its token is staged)
   hs-tmp-watch.service          hs-tmp-watch.timer  # twice-weekly: email when /tmp (tmpfs -> RAM/swap) grows too large
   hs-boot-report.service        # every boot: email start time + whether the previous boot ended cleanly
@@ -68,13 +68,13 @@ for p in hs-todo-sync.path; do
     echo "  $p: skipped (todo store clone not present at /srv/dev/repos/todo yet)"
   fi
 done
-# WRF discount watch: enable the poll timer only if the wrf-news-research clone is
+# WRF discount watch: enable the poll timer only if the WRFrontiersDB clone (its News-Scraper) is
 # present (the .service also guards itself via ConditionPathExists). `enable --now`
 # on a timer only arms the schedule; it does not run the check immediately.
-if [ -f /srv/dev/repos/WRFrontiers-News-Scraper/scripts/watch_discount.py ]; then
+if [ -f /srv/dev/repos/WRFrontiersDB/apps/news-scraper/scripts/watch_discount.py ]; then
   systemctl enable --now hs-wrf-discount-watch.timer && echo "  enabled --now hs-wrf-discount-watch.timer"
 else
-  echo "  hs-wrf-discount-watch.timer: skipped (WRFrontiers-News-Scraper clone not present at /srv/dev/repos/WRFrontiers-News-Scraper yet)"
+  echo "  hs-wrf-discount-watch.timer: skipped (WRFrontiersDB clone not present at /srv/dev/repos/WRFrontiersDB/apps/news-scraper yet)"
 fi
 # hs-steam-price-refresh.timer is linked above but ENABLED by steam-tracker/install.sh,
 # right after it builds the tracker clone's venv (the timer's real prerequisite) — that

@@ -1,6 +1,6 @@
 [Unit]
 Description=Poll the WRF news feed for a new discount week (4x/day, home-server)
-Documentation=https://github.com/Surxe/WRFrontiers-News-Scraper
+Documentation=https://github.com/Surxe/WRFrontiersDB/tree/main/apps/news-scraper
 
 [Timer]
 # The weekly discount refreshes Tuesdays ~10:00 CEST / 01:00 PT (~03:00

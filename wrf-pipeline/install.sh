@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# wrf-pipeline/install.sh — deploy the WRF orchestrator systemd service and wire the
-# SITE stage (node via nvm, Data symlinks, wrf-design submodule, npm deps).
+# wrf-pipeline/install.sh — deploy the WRF orchestrator systemd service and set up the
+# WRFrontiersDB clone it runs from (node via nvm on the service PATH, then the repo's
+# own tools/setup.sh: a venv per pipeline app, the Design submodule, npm deps and the
+# Site's Data symlinks).
 # Invoked by ../install.sh after WRF volume setup. Idempotent. Requires root.
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "wrf-pipeline/install.sh: run as root"; exit 1; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPOS="$(cd "$HERE/../.." && pwd)"   # /srv/dev/repos (sibling clones live here)
-SITE_DIR="$REPOS/WRFrontiersDB-Site"
+CLONE="$REPOS/WRFrontiersDB"
 DATA_DIR="$REPOS/WRFrontiersDB-Data"
 say(){ printf '\n\033[1m-- %s\033[0m\n' "$*"; }
 
@@ -53,37 +55,21 @@ else
   echo "  ✓ secrets file exists"
 fi
 
-# --- SITE stage setup ------------------------------------------------------------
-# The Astro site reads the sibling Data repo at build time via process.cwd()/
-# WRFrontiersDB-Data and serves its textures from public/WRFrontiersDB-Data; both
-# are gitignored symlinks. It also needs the wrf-design submodule and npm deps.
-say "wrf-pipeline: wiring SITE stage"
-if [ -d "$SITE_DIR/.git" ]; then
-  if [ ! -d "$DATA_DIR" ]; then
+# --- WRFrontiersDB clone setup ---------------------------------------------------
+# Every pipeline app runs from the one clone. Its tools/setup.sh (as dev, under nvm)
+# builds the Exporter's, Parser's and Orchestrator's venvs, the wrf-design submodule
+# and npm deps (npm ci only when the lockfile changed), and links the Site's
+# WRFrontiersDB-Data and public/WRFrontiersDB-Data to the Data clone. Idempotent.
+say "wrf-pipeline: setting up $CLONE"
+if [ -d "$CLONE/.git" ]; then
+  if [ ! -d "$DATA_DIR/.git" ]; then
     echo "  !! Data repo missing at $DATA_DIR — clone it; SITE build will fail without it"
+    runuser -l dev -c "'$CLONE/tools/setup.sh' exporter parser orchestrator"
+  else
+    runuser -l dev -c "REPOS_DIR='$REPOS' '$CLONE/tools/setup.sh' exporter parser orchestrator site"
   fi
-  # Data symlinks (gitignored) -> sibling Data repo.
-  ln -sfnT "$DATA_DIR" "$SITE_DIR/WRFrontiersDB-Data"
-  mkdir -p "$SITE_DIR/public"
-  ln -sfnT "$DATA_DIR" "$SITE_DIR/public/WRFrontiersDB-Data"
-  chown -h dev:dev "$SITE_DIR/WRFrontiersDB-Data" "$SITE_DIR/public/WRFrontiersDB-Data"
-  echo "  Data symlinks in place"
-
-  # Submodule (vendor/wrf-design) + node deps, as dev under nvm. npm ci only when the
-  # lockfile is newer than node_modules (or deps absent), so re-runs are cheap.
-  runuser -l dev -c "
-    set -e
-    export NVM_DIR=\"\$HOME/.nvm\"; . \"\$NVM_DIR/nvm.sh\" >/dev/null 2>&1
-    cd '$SITE_DIR'
-    git submodule update --init --recursive
-    if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then
-      echo '  npm ci (installing site deps)'; npm ci
-    else
-      echo '  site deps up to date'
-    fi
-  "
 else
-  echo "  Site repo not at $SITE_DIR — skipping SITE setup (clone it to enable the site build)"
+  echo "  WRFrontiersDB clone not at $CLONE — skipping (git clone https://github.com/Surxe/WRFrontiersDB.git there to enable)"
 fi
 
 say "orchestrator service ready"

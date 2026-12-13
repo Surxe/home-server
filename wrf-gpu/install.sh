@@ -13,7 +13,7 @@
 #   * RADV Vulkan driver (mesa-vulkan-drivers) + vulkan-tools (for vulkaninfo)
 #   * gamescope — NOT in trixie main; it ships in trixie-backports/contrib, so we
 #     drop in the backports apt source (apt/debian-backports.sources) and pull it
-#     from there (matches WRFrontiers-Exporter/README.md's documented install).
+#     from there (matches WRFrontiersDB apps/exporter/README.md's documented install).
 #   * dev in the render+video groups, and loginctl linger so /run/user/<uid> is
 #     always present for the headless gamescope session (a fresh `sudo -u dev`
 #     initgroups is what actually grants the groups to the mapper run).

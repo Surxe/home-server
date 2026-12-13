@@ -1,6 +1,6 @@
 [Unit]
 Description=Poll Steam PICS for a new WR:Frontiers patch (every 20 min, home-server)
-Documentation=https://github.com/Surxe/WRFrontiersDB-Orchestrator
+Documentation=https://github.com/Surxe/WRFrontiersDB/tree/main/apps/orchestrator
 
 [Timer]
 # Every 20 minutes. The probe is cheap (~2s, one anonymous PICS query) and dedups

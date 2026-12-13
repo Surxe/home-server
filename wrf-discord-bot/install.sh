@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# wrf-discord-bot/install.sh — build/refresh the WRFrontiersDB-Discord-Bot clone's
-# venv on this box so hs-wrf-discord-bot.service can run it, then enable + (re)start
+# wrf-discord-bot/install.sh — build/refresh the bot's venv in the WRFrontiersDB
+# clone on this box so hs-wrf-discord-bot.service can run it, then enable + (re)start
 # the bot if its token is staged. Idempotent; run as root (called by ../install.sh).
 # Guarded on the sibling clone being present.
 #
-# The bot repo (github.com/Surxe/WRFrontiersDB-Discord-Bot) is generic — it carries
-# no home-server config. This box supplies:
+# The bot (github.com/Surxe/WRFrontiersDB, apps/bot) is generic — it carries no
+# home-server config. This box supplies:
 #   - the token            -> /etc/home-server/wrf-discord-bot.env (root 600, by hand)
 #   - options + running it -> systemd/hs-wrf-discord-bot.service
 # This script only owns the one box-local build step the generic repo can't: the venv.
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-CLONE=/srv/dev/repos/WRFrontiersDB-Discord-Bot
+CLONE=/srv/dev/repos/WRFrontiersDB
 SECRET=/etc/home-server/wrf-discord-bot.env
 UNIT=hs-wrf-discord-bot.service
 [ "$(id -u)" -eq 0 ] || { echo "wrf-discord-bot/install.sh: run as root"; exit 1; }
@@ -22,20 +22,15 @@ UNIT=hs-wrf-discord-bot.service
 say() { printf '\n\033[1m-- %s\033[0m\n' "$*"; }
 
 if [ ! -d "$CLONE/.git" ]; then
-  echo "wrf-discord-bot: clone not found at $CLONE — skipping (git clone https://github.com/Surxe/WRFrontiersDB-Discord-Bot.git there to enable)"
+  echo "wrf-discord-bot: clone not found at $CLONE — skipping (git clone https://github.com/Surxe/WRFrontiersDB.git there to enable)"
   exit 0
 fi
 
-# Build/refresh the project venv AS dev (dev owns the clone). Idempotent: venv
-# no-ops if .venv exists; pip install is a fast up-to-date check. Editable install,
-# so a pull of the clone is live on the next restart without a reinstall.
-say "wrf-discord-bot: building/refreshing venv (as dev)"
-runuser -u dev -- bash -euc '
-  cd "'"$CLONE"'"
-  [ -d .venv ] || python3 -m venv .venv
-  .venv/bin/pip install -q -e .
-'
-echo "  venv ready at $CLONE/.venv"
+# Build/refresh the bot's venv AS dev (dev owns the clone) with the repo's own
+# tools/setup.sh. Idempotent. Editable install of apps/bot, so a pull of the clone
+# is live on the next restart without a reinstall.
+say "wrf-discord-bot: building/refreshing the bot venv (as dev)"
+runuser -l dev -c "'$CLONE/tools/setup.sh' bot"
 
 systemctl daemon-reload || true
 if [ ! -f "/etc/systemd/system/$UNIT" ]; then
