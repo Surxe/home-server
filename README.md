@@ -56,7 +56,11 @@ See `docs/` (mirrored handoff runbook `00`–`07`) for the full design.
   hand-started console rc (e.g. on tty1) is running and takes over within ~30s of it
   exiting. `install.sh` enables + starts it but never restarts a running one (that
   would end live sessions): `systemctl restart hs-claude-rc` by hand to pick up a unit
-  change or a CLI auto-update. Logs: `journalctl -u hs-claude-rc`.
+  change or a CLI auto-update. Logs: `journalctl -u hs-claude-rc`. Sessions spawned by
+  an rc die with it (console rc closed, service restarted): they show as disconnected
+  in the app and are not re-served on their own. Bring one back from the phone with the
+  `resume-rc-session` skill (run in any live session): it messages the dropped session,
+  which makes the running server serve it again with its history.
 - `todo/` — this box is the hub + classifier for the shared cross-box `todo` store
   (bare repo `/srv/dev/repos/todo.git` + working clone). `classify-drain.sh` runs the
   classify job (pull hub, classify, push meta). Push-back to the workstation is not
