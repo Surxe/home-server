@@ -125,6 +125,7 @@ INSTALLERS=(
   "$REPO/wrf-volume/install.sh"     # /srv/dev/wrf data-volume fstab mount (nofail; one-time carve is provision-shrink.sh)
   "$REPO/wrf-pipeline/install.sh"   # WRF orchestrator systemd service (triggered by probe on patch detection)
   "$REPO/wrf-discord-bot/install.sh"  # WRFrontiersDB bot venv build + bot service (self-guards on the clone + its token)
+  "$REPO/claude-rc/install.sh"      # always-on Claude Code Remote Control server (enable + start; never restarts a live one)
 )
 # Valheim subsystem lives in the sibling valheim-server repo — include it only if that
 # clone is present (its systemd units + agent context; root, drops to dev where needed).
