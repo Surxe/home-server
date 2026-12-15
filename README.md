@@ -21,7 +21,8 @@ See `docs/` (mirrored handoff runbook `00`–`07`) for the full design.
   `hs-steam-price-refresh.{service,timer}` (daily Steam price refresh + at/below-threshold
   email alerts — see the `steam-tracker/` area and the steam-price-tracker repo; enabled
   when that clone's venv is built), `hs-wrf-discord-bot.service` (the long-running
-  WRFrontiersDB Discord bot — see the `wrf-discord-bot/` area), `hs-tmp-watch.{service,timer}`
+  WRFrontiersDB Discord bot — see the `wrf-discord-bot/` area), `hs-claude-rc.service`
+  (always-on Claude Code Remote Control server — see the `claude-rc/` area), `hs-tmp-watch.{service,timer}`
   (Mon + Thu: email when the `/tmp` tmpfs passes 50% — it is RAM/swap-backed, so it
   competes with the VM; runs `host/hs-tmp-watch.sh`, SMTP creds in `/etc/home-server/host-alerts.env`
   from `host/host-alerts.env.example`), `hs-boot-report.service` (every boot: one email
@@ -47,6 +48,19 @@ See `docs/` (mirrored handoff runbook `00`–`07`) for the full design.
   the token is staged). The bot's options (`DATA_DIR`, `GUILD_IDS`, ...) are in its unit;
   it reads the pipeline's `WRFrontiersDB-Data` clone. The bot *code* is the generic
   `apps/bot` in the sibling clone `/srv/dev/repos/WRFrontiersDB`.
+- `claude-rc/` — always-on Claude Code **Remote Control**, so the box can be driven from
+  claude.ai/code or the Claude app while away. `hs-claude-rc.service` runs
+  `run.sh` as dev (dev's own Claude login; no secrets here), serving `/srv/dev` as
+  `home-server` with the flags in the unit, and restarts forever on exit/crash/wifi
+  drop. Only one remote-control may run per device, so `run.sh` waits while a
+  hand-started console rc (e.g. on tty1) is running and takes over within ~30s of it
+  exiting. `install.sh` enables + starts it but never restarts a running one (that
+  would end live sessions): `systemctl restart hs-claude-rc` by hand to pick up a unit
+  change or a CLI auto-update. Logs: `journalctl -u hs-claude-rc`. Sessions spawned by
+  an rc die with it (console rc closed, service restarted): they show as disconnected
+  in the app and are not re-served on their own. Bring one back from the phone with the
+  `resume-rc-session` skill (run in any live session): it messages the dropped session,
+  which makes the running server serve it again with its history.
 - `todo/` — this box is the hub + classifier for the shared cross-box `todo` store
   (bare repo `/srv/dev/repos/todo.git` + working clone). `classify-drain.sh` runs the
   classify job (pull hub, classify, push meta). Push-back to the workstation is not

@@ -28,6 +28,7 @@ UNITS=(
   hs-gta6-watch.service         hs-gta6-watch.timer  # daily 02:30 GTA 6 emulation digest email (enabled by gta6-watcher/install.sh; see gta6-emulation-watcher repo)
   hs-wrf-update-probe.service   hs-wrf-update-probe.timer  # WRF patch probe (enabled by wrf-probe/install.sh; see WRFrontiersDB apps/orchestrator)
   hs-wrf-discord-bot.service    # WRF [[name]] Discord bot (enabled by wrf-discord-bot/install.sh once its token is staged)
+  hs-claude-rc.service          # always-on Claude Code Remote Control server (enabled by claude-rc/install.sh)
   hs-tmp-watch.service          hs-tmp-watch.timer  # twice-weekly: email when /tmp (tmpfs -> RAM/swap) grows too large
   hs-boot-report.service        # every boot: email start time + whether the previous boot ended cleanly
   hs-availability.service       hs-availability.timer  # every 5 min: uplink/bot/API -> availability log
@@ -83,6 +84,8 @@ fi
 # wrf-probe/install.sh once it has built the Orchestrator clone's venv.
 # hs-wrf-discord-bot.service too: linked here, ENABLED + restarted by
 # wrf-discord-bot/install.sh after its venv build, and only once the token is staged.
+# hs-claude-rc.service: linked here, ENABLED + started by claude-rc/install.sh (never
+# restarted by an install, since that would end the live remote sessions).
 # home-server-wifi.service is owned/enabled by bootstrap.sh; not touched here
 # (restarting it would drop the host's uplink). Backup timers reported, not changed:
 # their enable-state is left to the operator so this installer never silently flips

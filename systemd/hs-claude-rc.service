@@ -1,0 +1,47 @@
+[Unit]
+Description=Claude Code Remote Control server (always-on, so the box is reachable from claude.ai/code + the app)
+Documentation=https://code.claude.com/docs/en/remote-control
+After=network-online.target
+Wants=network-online.target
+# The CLI is dev's self-updating install; no CLI, nothing to run.
+ConditionPathExists=/home/dev/.local/bin/claude
+# Never give up: the whole point is that it is there when Ethan is away. A crash,
+# a wifi drop that kills the bridge, or a logout/expired auth all just retry.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# Runs as dev with dev's own Claude login (~/.claude/.credentials.json -- not
+# managed here). HOME/USER/SHELL/PATH are set so spawned sessions see the same
+# environment as a login shell: ~/.local/bin for claude, todo, etc.
+User=dev
+Group=dev
+Environment=HOME=/home/dev
+Environment=USER=dev
+Environment=LOGNAME=dev
+Environment=SHELL=/bin/bash
+Environment=LANG=C.UTF-8
+Environment=PATH=/home/dev/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# What to serve and how (config-as-code; read by claude-rc/run.sh). RC_DIR must be
+# trusted already (run `claude` there once interactively). The flags mirror the
+# console invocation Ethan uses: `claude --dangerously-skip-permissions rc
+# --permission-mode auto` -- auto mode for new sessions, bypass available on demand.
+Environment=RC_DIR=/srv/dev
+Environment=RC_NAME=home-server
+Environment=RC_PRE_ARGS=--dangerously-skip-permissions
+Environment="RC_ARGS=--permission-mode auto"
+Environment=RC_WAIT_SECS=30
+WorkingDirectory=/srv/dev
+ExecStart=/srv/dev/repos/home-server/claude-rc/run.sh
+StandardInput=null
+Restart=always
+RestartSec=30
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=claude-rc
+# Stopping/restarting the unit ends every session it spawned (they are its children).
+KillMode=control-group
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
