@@ -1,5 +1,5 @@
 [Unit]
-Description=WRF update probe: anonymous Steam PICS check for a new WR:Frontiers patch
+Description=WRF update probe: DepotDownloader manifest check for a new WR:Frontiers patch
 Documentation=https://github.com/Surxe/WRFrontiersDB/tree/main/apps/orchestrator
 After=network-online.target
 Wants=network-online.target
@@ -9,16 +9,22 @@ ConditionPathExists=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/pyt
 
 [Service]
 Type=oneshot
-# Runs as dev, who owns the clone (and thus its data/update_probe_state.json).
+# Runs as dev, who owns the clone (and thus its data/update_probe_state.json)
+# and DepotDownloader's saved login token (~/.local/share/IsolatedStorage, kept
+# fresh by the patch-day export's -remember-password login).
 # HOME is set so ~ resolves under systemd, matching the other hs-* dev units.
 User=dev
 Environment=HOME=/home/dev
 # Run from the clone so `src/probe.py` and the default state path
 # (data/update_probe_state.json) resolve inside it.
 WorkingDirectory=/srv/dev/repos/WRFrontiersDB/apps/orchestrator
-# The probe is anonymous — no secrets, no EnvironmentFile. It queries Steam PICS,
-# compares the public depot manifest GID against its own state file, and reports
-# via exit code: 0 = no change, 10 = new patch handed off, 1 = probe error OR a
+# STEAM_USERNAME only: the probe passes no password (it reuses DepotDownloader's
+# saved token). Same file the patch-day run (wrf-orchestrator@.service) loads.
+EnvironmentFile=/etc/home-server/wrf-orchestrator.env
+# The probe reads the public depot's manifest GID with the Exporter's
+# DepotDownloader (-manifest-only, no download) as the pipeline's Steam account,
+# compares it against its own state file, and reports via exit code: 0 = no
+# change, 10 = new patch handed off, 1 = probe error OR a
 # failed hand-off (state left untouched either way, so the next poll retries).
 #
 # On a new patch it hands off to --on-patch-cmd with {version} substituted (the
