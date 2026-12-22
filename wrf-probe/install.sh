@@ -5,14 +5,15 @@
 # sibling clone being present.
 #
 # WRFrontiersDB (github.com/Surxe/WRFrontiersDB, apps/orchestrator) owns the probe
-# itself (src/probe.py + its data/ state file + steam[client] in its
-# requirements.txt). This box supplies only the schedule + calling:
+# itself (src/probe.py + its data/ state file; it runs the Exporter's
+# DepotDownloader for the manifest check). This box supplies only the schedule + calling:
 #   systemd/hs-wrf-update-probe.{service,timer}
 # and the one box-local build step the generic repo can't: the venv.
 #
-# The probe is anonymous — it carries NO secrets, so (unlike steam-tracker) there
-# is no env file to install or report. (The eventual real download needs owned
-# Steam creds, but that's the orchestrator pipeline's concern, not the probe's.)
+# Secrets: the probe reads STEAM_USERNAME from /etc/home-server/wrf-orchestrator.env
+# (the patch-day run's env file, set up per ../wrf-pipeline/README.md) and logs in
+# with the DepotDownloader token the export saved. Until 2026-12-15 it was an
+# anonymous PICS query, which Steam now refuses.
 set -euo pipefail
 
 CLONE=/srv/dev/repos/WRFrontiersDB
@@ -26,8 +27,7 @@ if [ ! -d "$CLONE/.git" ]; then
 fi
 
 # Build/refresh the Orchestrator's venv AS dev (dev owns the clone) with the repo's
-# own tools/setup.sh. Idempotent. steam[client] pulls a gevent/eventemitter stack —
-# the first build is not instant.
+# own tools/setup.sh. Idempotent.
 say "wrf-probe: building/refreshing the Orchestrator venv (as dev)"
 runuser -l dev -c "'$CLONE/tools/setup.sh' orchestrator"
 
