@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # wrf-probe/install.sh — build/refresh the Orchestrator's venv in the WRFrontiersDB
-# clone on this box so the hs-wrf-update-probe unit can run src/probe.py, then arm
+# clone on this box so the hs-wrf-update-probe unit can run the probe, then arm
 # its poll timer. Idempotent; run as root (called by ../install.sh). Guarded on the
 # sibling clone being present.
 #
 # WRFrontiersDB (github.com/Surxe/WRFrontiersDB, apps/orchestrator) owns the probe
-# itself (src/probe.py + its data/ state file; it runs the Exporter's
+# itself (wrfdb_orchestrator.probe + its data/ state file; it runs the Exporter's
 # DepotDownloader for the manifest check). This box supplies only the schedule + calling:
 #   systemd/hs-wrf-update-probe.{service,timer}
 # and the one box-local build step the generic repo can't: the venv.
@@ -27,7 +27,7 @@ if [ ! -d "$CLONE/.git" ]; then
 fi
 
 # Build/refresh the Orchestrator's venv AS dev (dev owns the clone) with the repo's
-# own tools/setup.sh. Idempotent.
+# own tools/setup.sh. Idempotent. Needs uv (../host/install-uv.sh).
 say "wrf-probe: building/refreshing the Orchestrator venv (as dev)"
 runuser -l dev -c "'$CLONE/tools/setup.sh' orchestrator"
 

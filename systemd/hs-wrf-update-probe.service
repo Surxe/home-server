@@ -3,8 +3,8 @@ Description=WRF update probe: DepotDownloader manifest check for a new WR:Fronti
 Documentation=https://github.com/Surxe/WRFrontiersDB/tree/main/apps/orchestrator
 After=network-online.target
 Wants=network-online.target
-# The probe + its state file live in the Orchestrator clone; its venv (which
-# carries steam[client]) is built by ../wrf-probe/install.sh.
+# The probe + its state file live in the Orchestrator clone; its venv is
+# built by ../wrf-probe/install.sh.
 ConditionPathExists=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python
 
 [Service]
@@ -15,8 +15,7 @@ Type=oneshot
 # HOME is set so ~ resolves under systemd, matching the other hs-* dev units.
 User=dev
 Environment=HOME=/home/dev
-# Run from the clone so `src/probe.py` and the default state path
-# (data/update_probe_state.json) resolve inside it.
+# The app's folder: its .env, if any, is read from here.
 WorkingDirectory=/srv/dev/repos/WRFrontiersDB/apps/orchestrator
 # STEAM_USERNAME only: the probe passes no password (it reuses DepotDownloader's
 # saved token). Same file the patch-day run (wrf-orchestrator@.service) loads.
@@ -36,5 +35,5 @@ EnvironmentFile=/etc/home-server/wrf-orchestrator.env
 # SuccessExitStatus=10 so a detected patch (exit 10) is a *successful* run, not a
 # unit failure. Only exit 1 (a probe error or failed hand-off) marks the unit failed.
 SuccessExitStatus=10
-ExecStart=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python src/probe.py --on-patch-cmd "sudo -n systemctl start --no-block wrf-orchestrator@{version}.service"
+ExecStart=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python -m wrfdb_orchestrator.probe --on-patch-cmd "sudo -n systemctl start --no-block wrf-orchestrator@{version}.service"
 TimeoutStartSec=120
