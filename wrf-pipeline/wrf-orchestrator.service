@@ -12,7 +12,7 @@ Type=oneshot
 User=dev
 Group=dev
 WorkingDirectory=/srv/dev/repos/WRFrontiersDB/apps/orchestrator
-ExecStart=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python src/run.py --patch-day --game-version=%i --log-dir /srv/dev/wrf/logs
+ExecStart=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python -m wrfdb_orchestrator --patch-day --game-version=%i --log-dir /srv/dev/wrf/logs
 
 # Secrets: STEAM_USERNAME, STEAM_PASSWORD, GH_DATA_REPO_PAT, and (optional, for the
 # run-report email) SMTP_USER, SMTP_PASSWORD, EMAIL_TO. EnvironmentFile loads every

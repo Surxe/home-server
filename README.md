@@ -75,6 +75,8 @@ See `docs/` (mirrored handoff runbook `00`–`07`) for the full design.
   (`/srv/dev/repos/valheim-server`).
 - `install.sh` — top-level installer; calls the per-area installers (systemd, todo, agent
   context, shared dev-env) and the sibling valheim-server installer when that clone is present.
+- `host/install-uv.sh` — uv at a pinned version, for the WRFrontiersDB venvs (`tools/setup.sh`
+  there builds them from its `uv.lock`).
 - `bootstrap.sh` — idempotent first-boot host apply: symlinks live paths into this repo, masks
   sleep, enables wifi, prints the manual follow-ups it cannot do.
 
