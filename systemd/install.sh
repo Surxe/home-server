@@ -30,6 +30,7 @@ UNITS=(
   hs-wrf-discord-bot.service    # WRF [[name]] Discord bot (enabled by wrf-discord-bot/install.sh once its token is staged)
   hs-claude-rc.service          # always-on Claude Code Remote Control server (enabled by claude-rc/install.sh)
   hs-tv-dashboard-web.service   # the TV dashboard's page (enabled by tv-dashboard/install.sh, like the timers below)
+  hs-tv-dashboard-button.socket hs-tv-dashboard-button@.service  # its buttons: adb, apart from the page
   hs-tv-dashboard-on.service    hs-tv-dashboard-on.timer   # 08:00 + 17:00: show it, only if the TV is asleep
   hs-tv-dashboard-off.service   hs-tv-dashboard-off.timer  # 10:00 + 21:00: restore the TV and turn it off
   hs-tmp-watch.service          hs-tmp-watch.timer  # twice-weekly: email when /tmp (tmpfs -> RAM/swap) grows too large

@@ -1,21 +1,39 @@
 [Unit]
-Description=TV dashboard page (static files, LAN only)
-After=network-online.target
-Wants=network-online.target
+Description=TV dashboard page, its data and its buttons (LAN only)
+After=network-online.target hs-tv-dashboard-button.socket
+Wants=network-online.target hs-tv-dashboard-button.socket
 
 [Service]
-# Static files only: no secrets, no private data on this page (anyone on the LAN can read it).
+# No secrets, no adb key, no private text: anyone on the LAN can read this page.
+# Buttons go through hs-tv-dashboard-button.socket, which runs adb in another unit.
 DynamicUser=yes
-ExecStart=/usr/bin/python3 -I -m http.server 8787 --directory /srv/dev/repos/home-server/tv-dashboard/www
+ExecStart=/usr/bin/python3 -B /srv/dev/repos/home-server/tv-dashboard/server.py --tv-file /run/hs-tv-dashboard-state/tv.json
 Restart=on-failure
 RestartSec=10
+SyslogIdentifier=tv-dashboard-web
+
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
+# The TV's address, which "tv-dashboard on" keeps up to date. The directory and not
+# the file, because the file is replaced on every write.
+BindReadOnlyPaths=-/home/dev/.local/state/tv-dashboard:/run/hs-tv-dashboard-state
 PrivateTmp=yes
-IPAddressDeny=any
-IPAddressAllow=localhost 192.168.0.0/16
-SyslogIdentifier=tv-dashboard-web
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# AF_UNIX: the button socket, and systemctl --failed. The weather comes from the
+# internet, so the address filter cannot be LAN only; server.py drops clients
+# that are not on a private network.
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=128M
+TasksMax=64
 
 [Install]
 WantedBy=multi-user.target

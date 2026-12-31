@@ -1,0 +1,13 @@
+[Unit]
+Description=Button presses from the TV dashboard's page
+
+[Socket]
+ListenStream=/run/hs-tv-dashboard-button.sock
+# The page's service has a dynamic user, so there is no group to give this to. The
+# socket takes one of three words and acts only while the dashboard is showing.
+SocketMode=0666
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

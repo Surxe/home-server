@@ -1,0 +1,26 @@
+[Unit]
+Description=Carry out a TV dashboard button
+# A failed press is in the journal; it should not stay behind as a failed unit.
+CollectMode=inactive-or-failed
+
+[Service]
+Type=oneshot
+# dev's adb key is the one approved on the TV.
+User=dev
+Environment=HOME=/home/dev
+ExecStart=/srv/dev/repos/home-server/tv-dashboard/tv-dashboard button
+StandardInput=socket
+StandardOutput=journal
+TimeoutStartSec=90
+SyslogIdentifier=tv-dashboard
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/dev/.local/state/tv-dashboard /home/dev/.android
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+# LAN, adb's local server, and mDNS to find the TV.
+IPAddressDeny=any
+IPAddressAllow=localhost 192.168.0.0/16 224.0.0.251
