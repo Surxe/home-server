@@ -5,19 +5,95 @@
 <title>Dashboard</title>
 <style>
   /* Pure black: the Mini LED backlight can switch off there, which saves power. */
-  html,body{margin:0;height:100%;background:#000;color:#9a9a9a;font-family:sans-serif;cursor:none}
-  main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  #time{font-size:18vw;font-weight:200}
-  #date{font-size:3vw}
-  small{margin-top:4vw;font-size:1.6vw;color:#555}
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#9a9a9a;font-family:sans-serif;cursor:none}
+  body{display:grid;grid-template-rows:42vh 16vh 42vh;font-size:1.7vw;line-height:1.35}
+  b,.big{color:#c8c8c8;font-weight:400}
+  .dim{color:#6a6a6a}
+  header{display:grid;grid-template-columns:3fr 2fr;align-items:center;padding:0 5vw}
+  #time{font-size:13vw;font-weight:200;line-height:1}
+  #date{font-size:2.6vw}
+  #weather .big{font-size:4vw;line-height:1.1}
+  /* The TV's browser gives the page no arrow keys, only its own pointer, which starts in
+     the middle of the screen. So the buttons sit in one row across the middle. */
+  nav{display:grid;grid-template-columns:repeat(3,22vw);gap:3vw;justify-content:center;align-items:center}
+  button{height:11vh;font:inherit;font-size:2.2vw;color:#c8c8c8;background:#161616;border:.15vw solid #3a3a3a;border-radius:1vw;outline:0}
+  button:active,button.on{background:#c8c8c8;color:#000}
+  [hidden]{display:block!important;visibility:hidden}
+  footer{display:grid;grid-template-columns:13fr 9fr 7fr 7fr;gap:2.5vw;padding:3vh 5vw 0}
+  h2{margin:0 0 1vh;font-size:1.4vw;font-weight:400;color:#6a6a6a}
+  .row{display:flex;gap:1vw;white-space:nowrap}
+  .row .name{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .new{color:#000;background:#c8c8c8;border-radius:.4vw;padding:0 .5vw;font-size:1.2vw}
+  .dot{display:inline-block;width:1.6vw;height:1.6vw;border-radius:50%;background:#0ca30c}
 </style>
-<main><div id="time"></div><div id="date"></div><small>test dashboard, served by the home-server</small></main>
+<header>
+  <div><div id="time"></div><div id="date"></div></div>
+  <div id="weather"></div>
+</header>
+<nav>
+  <button data-press="pc" data-doing="Switching to the PC" hidden>PC mode</button>
+  <button data-press="youtube" data-doing="Opening YouTube">YouTube</button>
+  <button data-press="off" data-doing="Turning off">TV off</button>
+</nav>
+<footer>
+  <section><h2>Steam, closest to target</h2><div id="steam"></div></section>
+  <section><h2>War Robots</h2><div id="wrf"></div></section>
+  <section><h2>Todos</h2><div id="todos"></div></section>
+  <section><h2>Server</h2><div id="server"></div></section>
+</footer>
 <script>
+  var $=function(id){return document.getElementById(id)};
+  // Text only, never HTML: names come from Steam and other sites.
+  function el(tag,cls,text,kids){
+    var e=document.createElement(tag); if(cls)e.className=cls;
+    if(text!=null)e.textContent=text;
+    (kids||[]).forEach(function(k){if(k)e.appendChild(k)}); return e;
+  }
+  function row(name,kids){return el('div','row',null,[el('span','name',name)].concat(kids))}
   function tick(){
     var d=new Date();
-    document.getElementById('time').textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    document.getElementById('date').textContent=d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+    $('time').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    $('date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
   }
+  var draw={
+    weather:function(w){return w.map(function(p,i){
+      return el('div','',null,[
+        el('div',i?'':'big',(p.high?'High ':'Low ')+p.temp+'°'),
+        el('div',i?'dim':'',p.name+': '+p.text+(p.rain?', '+p.rain+'% rain or snow':''))]);
+    })},
+    steam:function(g){return g.map(function(x){return row((x.hit?'★ ':'')+x.name,[
+      el('b','',x.price),
+      el('span','dim',x.old?'old price':x.above>0?x.above+'% over':'on target')])})},
+    wrf:function(l){return l.map(function(x){
+      return el('div',x.new?'':'dim',null,[el('span','',x.kind+' '),x.new?el('span','new','new'):null,el('div','',x.text)])})},
+    todos:function(t){return [row('Open',[el('b','',t.open)]),
+      row('Opened, 24 h',[el('b','',t.opened)]),row('Closed, 24 h',[el('b','',t.closed)])]},
+    server:function(p){return p.length?p.slice(0,4).map(function(t){return el('div','big','⚠ '+t)}):[el('span','dot')]}
+  };
+  function show(data){
+    for(var id in draw){
+      var kids=[el('div','dim','no data')];
+      if(data[id])try{kids=draw[id](data[id])}catch(e){}
+      $(id).replaceChildren.apply($(id),kids);
+    }
+    document.querySelector('[data-press=pc]').hidden=!data.pc;
+  }
+  var failed=0;
+  function load(){
+    fetch('/data').then(function(r){return r.json()}).then(function(d){
+      failed=0; show(d); if(!d.weather)setTimeout(load,5000);
+    }).catch(function(){if(++failed>3)show({})});
+  }
+  document.querySelectorAll('button').forEach(function(b){
+    var label=b.textContent;
+    function say(text,ms){b.textContent=text; setTimeout(function(){b.textContent=label; b.className=''},ms)}
+    b.onclick=function(){
+      b.className='on'; say(b.dataset.doing,10000);
+      fetch('/press/'+b.dataset.press,{method:'POST',headers:{'X-TV-Dashboard':'1'}})
+        .then(function(r){if(!r.ok&&r.status!=429)say('Did not work',3000)},function(){say('Did not work',3000)});
+    };
+  });
   tick(); setInterval(tick,1000);
+  load(); setInterval(load,15000);
 </script>
 </html>
