@@ -1,0 +1,17 @@
+[Unit]
+Description=Restore the TV's settings and turn the dashboard off
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dev
+Environment=HOME=/home/dev
+# State lives in dev's ~/.local/state/tv-dashboard, shared with runs by hand: the
+# approval run (see tv-dashboard/install.sh) records the MAC that waking needs.
+ExecStart=/srv/dev/repos/home-server/tv-dashboard/tv-dashboard off
+# If someone already turned the TV off, its settings are restored once it is back.
+Restart=on-failure
+RestartSec=300
+TimeoutStartSec=120
+SyslogIdentifier=tv-dashboard

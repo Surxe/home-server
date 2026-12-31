@@ -1,0 +1,12 @@
+[Unit]
+Description=Show the dashboard on the TV at 08:00 and 17:00
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 America/Chicago
+OnCalendar=*-*-* 17:00:00 America/Chicago
+# No catch-up: a missed slot must not switch the TV at some other time.
+Persistent=false
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

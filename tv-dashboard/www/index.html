@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard</title>
+<style>
+  /* Pure black: the Mini LED backlight can switch off there, which saves power. */
+  html,body{margin:0;height:100%;background:#000;color:#9a9a9a;font-family:sans-serif;cursor:none}
+  main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #time{font-size:18vw;font-weight:200}
+  #date{font-size:3vw}
+  small{margin-top:4vw;font-size:1.6vw;color:#555}
+</style>
+<main><div id="time"></div><div id="date"></div><small>test dashboard, served by the home-server</small></main>
+<script>
+  function tick(){
+    var d=new Date();
+    document.getElementById('time').textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    document.getElementById('date').textContent=d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+  }
+  tick(); setInterval(tick,1000);
+</script>
+</html>

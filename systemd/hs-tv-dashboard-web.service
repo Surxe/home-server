@@ -1,0 +1,21 @@
+[Unit]
+Description=TV dashboard page (static files, LAN only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Static files only: no secrets, no private data on this page (anyone on the LAN can read it).
+DynamicUser=yes
+ExecStart=/usr/bin/python3 -I -m http.server 8787 --directory /srv/dev/repos/home-server/tv-dashboard/www
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+IPAddressDeny=any
+IPAddressAllow=localhost 192.168.0.0/16
+SyslogIdentifier=tv-dashboard-web
+
+[Install]
+WantedBy=multi-user.target
