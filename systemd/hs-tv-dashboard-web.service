@@ -6,7 +6,9 @@ Wants=network-online.target hs-tv-dashboard-button.socket
 [Service]
 # No secrets, no adb key, no private text: anyone on the LAN can read this page.
 # Buttons go through hs-tv-dashboard-button.socket, which runs adb in another unit.
-DynamicUser=yes
+# Not DynamicUser: D-Bus refuses a user without an account, and the server tile needs
+# it for systemctl --failed. tv-dashboard/install.sh creates this one.
+User=hs-tv-dashboard
 ExecStart=/usr/bin/python3 -B /srv/dev/repos/home-server/tv-dashboard/server.py --tv-file /run/hs-tv-dashboard-state/tv.json
 Restart=on-failure
 RestartSec=10
@@ -24,6 +26,8 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
 LockPersonality=yes
 CapabilityBoundingSet=
 SystemCallArchitectures=native
