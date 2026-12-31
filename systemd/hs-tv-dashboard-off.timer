@@ -1,0 +1,12 @@
+[Unit]
+Description=Turn the TV dashboard off at 10:00 and 21:00
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 America/Chicago
+OnCalendar=*-*-* 21:00:00 America/Chicago
+# No catch-up: a missed slot must not switch the TV at some other time.
+Persistent=false
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

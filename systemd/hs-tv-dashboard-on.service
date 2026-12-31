@@ -1,0 +1,17 @@
+[Unit]
+Description=Show the dashboard on the TV, only if the TV is asleep
+After=network-online.target hs-tv-dashboard-web.service
+Wants=network-online.target hs-tv-dashboard-web.service
+# Cancels an "off" that is still retrying from the previous window.
+Conflicts=hs-tv-dashboard-off.service
+
+[Service]
+Type=oneshot
+# dev's adb key is the one approved on the TV.
+User=dev
+Environment=HOME=/home/dev
+# State lives in dev's ~/.local/state/tv-dashboard, shared with runs by hand: the
+# approval run (see tv-dashboard/install.sh) records the MAC that waking needs.
+ExecStart=/srv/dev/repos/home-server/tv-dashboard/tv-dashboard on 8787
+TimeoutStartSec=240
+SyslogIdentifier=tv-dashboard

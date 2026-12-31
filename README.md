@@ -48,6 +48,10 @@ See `docs/` (mirrored handoff runbook `00`–`07`) for the full design.
   the token is staged). The bot's options (`DATA_DIR`, `GUILD_IDS`, ...) are in its unit;
   it reads the pipeline's `WRFrontiersDB-Data` clone. The bot *code* is the generic
   `apps/bot` in the sibling clone `/srv/dev/repos/WRFrontiersDB`.
+- `tv-dashboard/` — a page this box serves (`hs-tv-dashboard-web.service`, port 8787, LAN
+  only) and shows on the TV over ADB at 08:00-10:00 and 17:00-21:00 Central
+  (`hs-tv-dashboard-{on,off}.timer`). `on` acts only when the TV is asleep; `off` restores
+  the TV's settings and turns it off only if the dashboard is still showing. See its README.
 - `claude-rc/` — always-on Claude Code **Remote Control**, so the box can be driven from
   claude.ai/code or the Claude app while away. `hs-claude-rc.service` runs
   `run.sh` as dev (dev's own Claude login; no secrets here), serving `/srv/dev` as

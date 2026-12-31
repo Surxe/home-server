@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""tv-dashboard on <port> | off | status  -- show the dashboard on the TV over ADB.
+
+  on   only if the TV is asleep: wake it, stop it sleeping, open the page this
+       box serves on <port>. If the TV is on, whatever it shows (PC input, an app, Home) is left alone.
+  off  restore the TV's own settings; put it to sleep only if the dashboard is
+       still what it shows. Exits 1 if settings still need restoring but the TV
+       cannot be reached, so the unit retries.
+
+Never wakes a TV that merely fails to answer adb: "asleep" means no reply to ping
+or mDNS either, or adb says so. In standby the TV leaves the network within a
+minute and only Wake-on-LAN reaches it (TV: Energy Modes > Optimized).
+
+Needs USB debugging on the TV and this user's adb key approved there. The TV is
+found by mDNS; its address and MAC are remembered in the state directory.
+"""
+import json
+import os
+import re
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+TV_MODEL = b"model=55QM7L"        # in the mDNS record
+TV_PRODUCT = "Smart TV Pro"       # ro.product.model
+BROWSER = "com.tcl.browser"
+WAKE_SECS = 60
+APPROVE_SECS = 60
+# Changed while the dashboard shows, restored by "off". Brightness is not here:
+# Android's screen_brightness does not visibly dim this TV.
+SETTINGS = {("system", "screen_off_timeout"): "2147483647",
+            ("secure", "sleep_timeout"): "-1",
+            ("secure", "screensaver_enabled"): "0"}
+
+STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
+                         "tv-dashboard")
+SAVED = os.path.join(STATE_DIR, "saved.json")
+TV_FILE = os.path.join(STATE_DIR, "tv.json")
+
+
+def die(msg):
+    sys.exit("tv-dashboard: %s" % msg)
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+
+
+def store(path, data):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        json.dump(data, f)
+    os.replace(path + ".tmp", path)
+
+
+def run(*cmd, timeout=10):
+    try:
+        return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=timeout, text=True,
+                              errors="replace").stdout.strip()
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def pings(ip):
+    return subprocess.run(["ping", "-c3", "-i0.3", "-W1", ip], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode == 0
+
+
+def discover(secs=4):
+    name = b"".join(bytes([len(p)]) + p for p in (b"_airplay", b"_tcp", b"local")) + b"\0"
+    query = struct.pack(">6H", 0, 0, 1, 0, 0, 0) + name + struct.pack(">2H", 12, 0x8001)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(0.5)
+        end = time.monotonic() + secs
+        while time.monotonic() < end:
+            s.sendto(query, ("224.0.0.251", 5353))
+            try:
+                while time.monotonic() < end:
+                    data, (ip, _) = s.recvfrom(9000)
+                    if TV_MODEL in data:
+                        return ip
+            except socket.timeout:
+                pass
+    return None
+
+
+def wake(mac):
+    packet = b"\xff" * 6 + bytes.fromhex(mac.replace(":", "")) * 16
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for _ in range(3):
+            s.sendto(packet, ("255.255.255.255", 9))
+
+
+class TV:
+    def __init__(self, ip):
+        self.ip, self.serial = ip, ip + ":5555"
+
+    def shell(self, cmd):
+        return run("adb", "-s", self.serial, "shell", cmd, timeout=15)
+
+    def connect(self, secs):
+        """True once adb works; right after a wake it is "offline" for a while."""
+        end, told = time.monotonic() + secs, False
+        while time.monotonic() < end:
+            run("adb", "connect", self.serial, timeout=5)
+            state = next((l.split()[1] for l in run("adb", "devices").splitlines()
+                          if l.startswith(self.serial)), "")
+            if state == "device":
+                if self.shell("getprop ro.product.model") != TV_PRODUCT:
+                    die("%s is not the TV" % self.ip)
+                m = re.search(r"lladdr (\S+)", run("ip", "neigh", "show", self.ip))
+                old = load(TV_FILE) or {}
+                store(TV_FILE, {"ip": self.ip, "mac": m.group(1) if m else old.get("mac")})
+                return True
+            if state == "unauthorized":
+                if not told:
+                    print("accept 'Allow debugging?' on the TV (tick 'always allow')", flush=True)
+                    end, told = time.monotonic() + APPROVE_SECS, True
+            else:
+                run("adb", "disconnect", self.serial)
+            time.sleep(2)
+        return False
+
+    def awake(self):
+        state = re.search(r"mWakefulness=(\w+)", self.shell("dumpsys power"))
+        if not state:
+            die("no power state from the TV")
+        return state.group(1) != "Asleep"
+
+    def showing(self):
+        return BROWSER + "/" in self.shell("dumpsys activity activities | grep topResumedActivity=")
+
+    def get(self, ns, key):
+        return self.shell("settings get %s %s" % (ns, key))
+
+    def put(self, ns, key, value):
+        if value == "null":
+            self.shell("settings delete %s %s" % (ns, key))
+        else:
+            self.shell("settings put %s %s %s" % (ns, key, value))
+        if self.get(ns, key) != value:
+            die("%s did not change to %s" % (key, value))
+
+
+def find():
+    """Address of the TV if it is on the network, else None."""
+    ip = (load(TV_FILE) or {}).get("ip")
+    return ip if ip and pings(ip) else discover()
+
+
+def page_url(port, tv_ip):
+    """This box's page, by the address it has on the TV's network."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect((tv_ip, 9))         # picks the route; sends nothing
+        return "http://%s:%d/" % (s.getsockname()[0], port)
+
+
+def on(port):
+    ip = find()
+    if ip:
+        tv = TV(ip)
+        if not tv.connect(10):
+            die("the TV is on the network but refuses adb; leaving it alone")
+        if tv.awake():
+            print("dashboard already showing" if tv.showing() and load(SAVED)
+                  else "the TV is in use; leaving it alone")
+            return
+        tv.shell("input keyevent KEYCODE_WAKEUP")
+    else:
+        mac = (load(TV_FILE) or {}).get("mac")
+        if not mac:
+            die("the TV is off and its MAC is unknown; run once while it is on")
+        end = time.monotonic() + WAKE_SECS
+        while not ip:
+            if time.monotonic() > end:
+                die("the TV did not wake up")
+            wake(mac)
+            ip = find()
+        tv = TV(ip)
+        if not tv.connect(40):
+            die("the TV woke up but adb does not answer")
+    if not load(SAVED):               # keep the original if "off" never got through
+        store(SAVED, [[ns, key, tv.get(ns, key)] for ns, key in SETTINGS])
+    for (ns, key), value in SETTINGS.items():
+        tv.put(ns, key, value)
+    tv.shell("am start -a android.intent.action.VIEW -d %s %s" % (page_url(port, tv.ip), BROWSER))
+    for _ in range(10):
+        if tv.showing():
+            print("dashboard showing")
+            return
+        time.sleep(1)
+    die("the browser did not open")
+
+
+def off():
+    saved = load(SAVED)
+    if not saved:
+        print("nothing to undo")
+        return
+    ip = find()
+    if not ip or not TV(ip).connect(10):
+        die("the TV is not reachable; its settings still need restoring")
+    tv = TV(ip)
+    for ns, key, value in saved:
+        tv.put(ns, key, value)
+    os.remove(SAVED)
+    if tv.showing():
+        was_awake = tv.awake()
+        tv.shell("am force-stop " + BROWSER)
+        if was_awake:
+            tv.shell("input keyevent KEYCODE_SLEEP")
+        print("settings restored, dashboard closed, TV asleep")
+    else:
+        print("settings restored; the TV shows something else, left alone")
+
+
+def status():
+    ip = find()
+    print("TV: %s" % ("on the network" if ip else "asleep or off"))
+    if ip and TV(ip).connect(10):
+        print("screen: %s" % ("on" if TV(ip).awake() else "asleep"))
+        print("dashboard: %s" % ("showing" if TV(ip).showing() else "not showing"))
+    print("settings to restore: %s" % (load(SAVED) or "none"))
+
+
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "on" and args[1].isdigit():
+    on(int(args[1]))
+elif args == ["off"]:
+    off()
+elif args == ["status"]:
+    status()
+else:
+    sys.exit(__doc__.split("\n\n")[0])

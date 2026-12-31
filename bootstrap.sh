@@ -24,7 +24,7 @@ say "1. Host packages"
 # Tools deliberately added to the host, tracked so a rebuild restores them.
 # Idempotent: apt-installs only what's missing. Auth/secrets are per-user and
 # staged manually — never here (e.g. gh reuses dev's git PAT; see docs).
-HOST_PKGS=(gh)   # gh = GitHub CLI
+HOST_PKGS=(gh adb)   # gh = GitHub CLI; adb = drives the TV (tv-dashboard/)
 missing=()
 for p in "${HOST_PKGS[@]}"; do
   dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
