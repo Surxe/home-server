@@ -121,6 +121,7 @@ INSTALLERS=(
   "$REPO/steam-tracker/install.sh"  # steam-price-tracker venv build + daily timer (self-guards on the sibling clone)
   "$REPO/gta6-watcher/install.sh"   # gta6-emulation-watcher venv build + daily digest timer (self-guards on the sibling clone)
   "$REPO/host/install-uv.sh"        # uv, pinned: WRFrontiersDB's tools/setup.sh builds the venvs below with it
+  "$REPO/host/install-npm.sh"       # npm, pinned: the same setup.sh installs the Site's packages with it
   "$REPO/wrf-probe/install.sh"      # WRFrontiersDB Orchestrator venv build + patch-probe timer (self-guards on the sibling clone)
   "$REPO/wrf-gpu/install.sh"        # host GPU/export deps (RADV + gamescope + dev GPU groups/linger) for the mapper stage
   "$REPO/wrf-volume/install.sh"     # /srv/dev/wrf data-volume fstab mount (nofail; one-time carve is provision-shrink.sh)

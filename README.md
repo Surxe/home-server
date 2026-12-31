@@ -81,6 +81,8 @@ See `docs/` (mirrored handoff runbook `00`–`07`) for the full design.
   context, shared dev-env) and the sibling valheim-server installer when that clone is present.
 - `host/install-uv.sh` — uv at a pinned version, for the WRFrontiersDB venvs (`tools/setup.sh`
   there builds them from its `uv.lock`).
+- `host/install-npm.sh` — npm at a pinned version in `/usr/local`, ahead of Debian's old one, for
+  the Site's packages in the same clone.
 - `bootstrap.sh` — idempotent first-boot host apply: symlinks live paths into this repo, masks
   sleep, enables wifi, prints the manual follow-ups it cannot do.
 
