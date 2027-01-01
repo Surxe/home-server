@@ -57,14 +57,15 @@ this file is `home-server/claude/CLAUDE.md.blueprint`. Notably the
 
 ## Repo-specific rules (handwritten)
 
-- **`WRFrontiersDB`: do development in the `WRFrontiersDB-dev` worktree, never in the
-  main checkout.** `/srv/dev/repos/WRFrontiersDB` is the checkout the WRF pipeline, the
-  patch probe, the discount watch and the Discord bot all run (every app under `apps/`;
-  the Orchestrator finds the others from its own path), so it must stay on `main`,
-  clean, and fast-forwardable — an edit or a feature branch there goes straight into
-  the next pipeline run or bot restart. Do all feature/fix work in
-  `/srv/dev/repos/WRFrontiersDB-dev` (a `git worktree` of the same repo; run its own
-  `tools/setup.sh` once for its venvs): branch off `origin/main` there (`main` itself is
-  held by the main checkout), commit, and open PRs from there. Only touch the main
-  checkout to fast-forward it after a merge (e.g. `wrf-pull`), then `tools/setup.sh`
-  if requirements changed.
+- **`WRFrontiersDB`: make a git worktree for any work, never edit the main checkout.**
+  `/srv/dev/repos/WRFrontiersDB` is the checkout the WRF pipeline, the patch probe, the
+  discount watch and the Discord bot all run (every app under `apps/`; the Orchestrator
+  finds the others from its own path), so it must stay on `main`, clean, and
+  fast-forwardable — an edit or a feature branch there goes straight into the next
+  pipeline run or bot restart. Work in a tree of its own under
+  `/srv/dev/repos/WRFrontiersDB/.claude/worktrees/<name>`, branched off `origin/main`
+  (git ignores that folder, so the checkout stays clean), and run that tree's own
+  `tools/setup.sh` for its venvs. Commit and open PRs from there; merged trees are
+  cleaned up by the agent office on the workstation. Only touch the main checkout to
+  fast-forward it after a merge (e.g. `wrf-pull`), then `tools/setup.sh` if requirements
+  changed.
