@@ -10,10 +10,9 @@
 #   systemd/hs-wrf-update-probe.{service,timer}
 # and the one box-local build step the generic repo can't: the venv.
 #
-# Secrets: the probe reads STEAM_USERNAME from /etc/home-server/wrf-orchestrator.env
-# (the patch-day run's env file, set up per ../wrf-pipeline/README.md) and logs in
-# with the DepotDownloader token the export saved. Until 2026-12-15 it was an
-# anonymous PICS query, which Steam now refuses.
+# Secrets: the probe reads the Steam and SMTP ones from /etc/home-server/wrf-orchestrator.env
+# (the patch-day run's env file, set up per ../wrf-pipeline/README.md). It logs in with
+# DepotDownloader's saved login, or with the password when that is gone or expired.
 set -euo pipefail
 
 CLONE=/srv/dev/repos/WRFrontiersDB

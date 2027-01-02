@@ -10,15 +10,16 @@ ConditionPathExists=/srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/pyt
 [Service]
 Type=oneshot
 # Runs as dev, who owns the clone (and thus its data/update_probe_state.json)
-# and DepotDownloader's saved login token (~/.local/share/IsolatedStorage, kept
-# fresh by the patch-day export's -remember-password login).
+# and DepotDownloader's saved login (~/.local/share/IsolatedStorage, shared with
+# the patch-day export).
 # HOME is set so ~ resolves under systemd, matching the other hs-* dev units.
 User=dev
 Environment=HOME=/home/dev
 # The app's folder: its .env, if any, is read from here.
 WorkingDirectory=/srv/dev/repos/WRFrontiersDB/apps/orchestrator
-# STEAM_USERNAME only: the probe passes no password (it reuses DepotDownloader's
-# saved token). Same file the patch-day run (wrf-orchestrator@.service) loads.
+# The same file the patch-day run (wrf-orchestrator@.service) loads. The probe uses
+# STEAM_USERNAME, STEAM_PASSWORD (only when the saved login is gone or expired) and
+# SMTP_USER / SMTP_PASSWORD / EMAIL_TO (an email when it keeps failing).
 EnvironmentFile=/etc/home-server/wrf-orchestrator.env
 # The probe reads the public depot's manifest GID with the Exporter's
 # DepotDownloader (-manifest-only, no download) as the pipeline's Steam account,

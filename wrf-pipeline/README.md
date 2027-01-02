@@ -96,13 +96,14 @@ View the full orchestrator logs under `/srv/dev/wrf/logs/{YYYY-MM-DD_HHMMSS}/` (
 
 ## Probe Integration (Section F)
 
-The patch probe is `apps/orchestrator/src/probe.py` in the `WRFrontiersDB` clone, run on a
-timer by the `hs-wrf-update-probe.service`/`.timer` units (see `../systemd/`). It does
-an anonymous Steam PICS check, and on a new public manifest GID it:
+The patch probe is `wrfdb_orchestrator.probe` in the `WRFrontiersDB` clone, run on a
+timer by the `hs-wrf-update-probe.service`/`.timer` units (see `../systemd/`). It asks
+Steam for the depot's manifest with the Exporter's DepotDownloader, logged in as the
+pipeline's Steam account. If it keeps failing it sends an email. On a new public manifest
+GID it:
 
-1. Derives the version id from the manifest's unix timestamp (UTC day, `yyyy-mm-dd`,
-   with a `-N` suffix for a 2nd+ patch the same day — see the orchestrator's
-   `src/versioning.py`).
+1. Derives the version id from the UTC day it first saw the GID (`yyyy-mm-dd`, with a
+   `-N` suffix for a 2nd+ patch the same day — see `wrfdb_orchestrator.versioning`).
 2. Hands off via its `--on-patch-cmd`, which `hs-wrf-update-probe.service` sets to:
    ```
    sudo -n systemctl start --no-block wrf-orchestrator@{version}.service
